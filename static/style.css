@@ -387,6 +387,56 @@ button:disabled { opacity: 0.6; cursor: not-allowed; }
   flex-shrink: 0;
 }
 
+.page-text-section {
+  padding: 8px 10px 10px;
+  border-top: 1px solid var(--border);
+}
+
+.page-text-section label {
+  font-size: 0.7rem;
+  margin-bottom: 4px;
+}
+
+.page-text-input {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  font-size: 0.8rem;
+  line-height: 1.35;
+  resize: vertical;
+  margin-bottom: 6px;
+}
+
+.page-text-instruction {
+  display: block;
+  width: 100%;
+  box-sizing: border-box;
+  padding: 6px 10px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--bg);
+  color: inherit;
+  font: inherit;
+  font-size: 0.75rem;
+  margin-bottom: 6px;
+}
+
+.page-text-actions {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.page-text-status {
+  margin-top: 4px !important;
+}
+
 .history-description {
   margin-top: 18px;
   padding-top: 18px;

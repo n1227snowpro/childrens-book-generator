@@ -198,6 +198,70 @@ def generate_amazon_description(story_outline, theme, title, subtitle, target_ag
     return json.loads(parts[0]["text"]).get("description", "")
 
 
+PAGE_TEXT_REVISION_SCHEMA = {
+    "type": "OBJECT",
+    "properties": {
+        "revised_text": {"type": "STRING"},
+    },
+    "required": ["revised_text"],
+}
+
+
+def _build_page_text_revision_prompt(current_text, instruction, theme, target_age):
+    return f"""You are helping an author revise a single page of an illustrated children's book.
+
+Target age: {target_age}
+Book theme: {theme}
+
+Current text for this page:
+{current_text}
+
+Revision instruction from the author: {instruction}
+
+Rewrite this page's text according to the instruction. Unless the instruction explicitly asks for \
+a different length, keep it to the same 2-4 age-appropriate sentence length and tone typical of a \
+children's picture book page, and keep it consistent with the book's theme and target age. Return \
+ONLY a JSON object with a single "revised_text" field containing the rewritten page text, plain \
+text only (no markdown)."""
+
+
+def generate_page_text_revision(current_text, instruction, theme="", target_age="4-8"):
+    api_key = settings.get("GEMINI_API_KEY")
+    payload = {
+        "contents": [{
+            "role": "user",
+            "parts": [{"text": _build_page_text_revision_prompt(current_text, instruction, theme, target_age)}],
+        }],
+        "generationConfig": {
+            "responseMimeType": "application/json",
+            "responseSchema": PAGE_TEXT_REVISION_SCHEMA,
+            "temperature": 0.8,
+        },
+    }
+    resp = requests.post(
+        f"{BASE_URL}/models/{MODEL}:generateContent",
+        params={"key": api_key},
+        json=payload,
+        timeout=60,
+    )
+    if not resp.ok:
+        try:
+            message = resp.json().get("error", {}).get("message", resp.text)
+        except ValueError:
+            message = resp.text
+        raise RuntimeError(f"Gemini API error ({resp.status_code}): {message}")
+    body = resp.json()
+
+    candidates = body.get("candidates") or []
+    if not candidates:
+        raise RuntimeError(f"Gemini returned no candidates: {body}")
+    parts = candidates[0].get("content", {}).get("parts") or []
+    if not parts:
+        raise RuntimeError(f"Gemini candidate had no content parts: {candidates[0]}")
+
+    return json.loads(parts[0]["text"]).get("revised_text", "")
+
+
 def generate_book_fields(idea, target_age="4-8", existing_character_names=None):
     api_key = settings.get("GEMINI_API_KEY")
     payload = {

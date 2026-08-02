@@ -1258,6 +1258,51 @@ def rebuild_pdf(book_id):
     return jsonify({"job_id": job_id, "status": "queued"})
 
 
+@app.route("/api/books/<book_id>/pages/<int:page_num>/text", methods=["POST"])
+def edit_page_text(book_id, page_num):
+    book = db.get_book(book_id)
+    if not book:
+        return jsonify({"error": "not found"}), 404
+    page = next((p for p in book["pages"] if p["page_num"] == page_num), None)
+    if not page:
+        return jsonify({"error": "page not found"}), 404
+
+    data = request.get_json(force=True, silent=True) or {}
+    story_text = (data.get("story_text") or "").strip()
+    if not story_text:
+        return jsonify({"error": "Page text cannot be empty"}), 400
+
+    db.update_page(book_id, page_num, story_text=story_text)
+    return jsonify({"story_text": story_text})
+
+
+@app.route("/api/books/<book_id>/pages/<int:page_num>/revise-text", methods=["POST"])
+def revise_page_text(book_id, page_num):
+    book = db.get_book(book_id)
+    if not book:
+        return jsonify({"error": "not found"}), 404
+    page = next((p for p in book["pages"] if p["page_num"] == page_num), None)
+    if not page:
+        return jsonify({"error": "page not found"}), 404
+
+    data = request.get_json(force=True, silent=True) or {}
+    instruction = (data.get("instruction") or "").strip()
+    if not instruction:
+        return jsonify({"error": "Describe how you'd like this page revised"}), 400
+
+    # Not persisted here — mirrors the title-suggestions pattern (suggest, let the author review,
+    # Save is a separate explicit step) rather than silently overwriting the page's text.
+    try:
+        revised_text = gemini_client.generate_page_text_revision(
+            page.get("story_text") or "", instruction,
+            book.get("theme") or "", book.get("target_age") or "4-8",
+        )
+    except Exception as e:
+        return jsonify({"error": str(e)}), 502
+
+    return jsonify({"revised_text": revised_text})
+
+
 @app.route("/api/books/<book_id>/pages/<int:page_num>/regenerate", methods=["POST"])
 def regenerate_page(book_id, page_num):
     book = db.get_book(book_id)

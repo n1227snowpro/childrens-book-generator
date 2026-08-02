@@ -745,6 +745,16 @@ function renderPageThumb(bookId, page) {
     </label>
     `}
     <p class="page-thumb-status hint"></p>
+    <div class="page-text-section">
+      <label class="hint">Page text</label>
+      <textarea class="page-text-input" rows="3">${escapeHtml(page.story_text || "")}</textarea>
+      <input type="text" class="page-text-instruction hint" placeholder="Optional: tell AI how to revise it, e.g. &quot;make it funnier&quot;" />
+      <div class="page-text-actions">
+        <button type="button" class="btn-secondary btn-small" data-action="revise-text">✨ Revise with AI</button>
+        <button type="button" class="btn-primary btn-small" data-action="save-text">Save Text</button>
+      </div>
+      <p class="page-text-status hint"></p>
+    </div>
   `;
 
   const btn = wrap.querySelector('[data-action="regen"]');
@@ -752,6 +762,74 @@ function renderPageThumb(bookId, page) {
   const img = wrap.querySelector("img");
   const promptInput = wrap.querySelector(".page-prompt-input");
   const fromScratchInput = wrap.querySelector(".from-scratch-input");
+  const textInput = wrap.querySelector(".page-text-input");
+  const textInstructionInput = wrap.querySelector(".page-text-instruction");
+  const textStatusEl = wrap.querySelector(".page-text-status");
+  const reviseTextBtn = wrap.querySelector('[data-action="revise-text"]');
+  const saveTextBtn = wrap.querySelector('[data-action="save-text"]');
+
+  reviseTextBtn.addEventListener("click", () => {
+    const instruction = textInstructionInput.value.trim();
+    if (!instruction) {
+      textStatusEl.textContent = "Describe how you'd like this page revised first.";
+      textStatusEl.classList.add("error");
+      return;
+    }
+    reviseTextBtn.disabled = true;
+    textStatusEl.classList.remove("error");
+    textStatusEl.textContent = "Revising…";
+
+    fetch(`/api/books/${bookId}/pages/${page.page_num}/revise-text`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ instruction }),
+    })
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (!ok) throw new Error(data.error || "Failed to revise text");
+        textInput.value = data.revised_text;
+        textStatusEl.textContent = "Suggested revision loaded below — review it, then click Save Text to keep it.";
+      })
+      .catch((err) => {
+        textStatusEl.textContent = err.message;
+        textStatusEl.classList.add("error");
+      })
+      .finally(() => {
+        reviseTextBtn.disabled = false;
+      });
+  });
+
+  saveTextBtn.addEventListener("click", () => {
+    const storyText = textInput.value.trim();
+    if (!storyText) {
+      textStatusEl.textContent = "Page text can't be empty.";
+      textStatusEl.classList.add("error");
+      return;
+    }
+    saveTextBtn.disabled = true;
+    textStatusEl.classList.remove("error");
+    textStatusEl.textContent = "Saving…";
+
+    fetch(`/api/books/${bookId}/pages/${page.page_num}/text`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ story_text: storyText }),
+    })
+      .then((res) => res.json().then((data) => ({ ok: res.ok, data })))
+      .then(({ ok, data }) => {
+        if (!ok) throw new Error(data.error || "Failed to save text");
+        page.story_text = data.story_text;
+        textInput.value = data.story_text;
+        textStatusEl.textContent = "Saved. Click Rebuild PDF once you're happy with all your changes.";
+      })
+      .catch((err) => {
+        textStatusEl.textContent = err.message;
+        textStatusEl.classList.add("error");
+      })
+      .finally(() => {
+        saveTextBtn.disabled = false;
+      });
+  });
 
   btn.addEventListener("click", () => {
     btn.disabled = true;
