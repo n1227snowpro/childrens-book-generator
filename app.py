@@ -24,6 +24,7 @@ import cover_builder
 import db
 import gemini_client
 import kie_client
+import page_image as page_image_tools  # (a route below is also named page_image)
 import pdf_builder
 import r2_client
 import settings
@@ -36,6 +37,10 @@ db.init_db()
 
 _queues = {}
 _queues_lock = threading.Lock()
+
+# Shape of a finished interior page (width / height incl. bleed) — what page_image.normalize_file
+# rebuilds a letterboxed generation toward.
+_PAGE_ASPECT = pdf_builder.PAGE_WIDTH / pdf_builder.PAGE_HEIGHT
 
 STAGE_BOUNDS = {
     "blueprint": (0, 5),
@@ -675,6 +680,7 @@ def _run_pipeline(job_id, params, uploaded_paths, resume_book_id=None):
             if image_urls[idx]:
                 try:
                     _download(image_urls[idx], local_path)
+                    page_image_tools.normalize_file(local_path, _PAGE_ASPECT)
                 except Exception:
                     is_placeholder = True
 
@@ -1196,6 +1202,10 @@ def _regenerate_page_job(job_id, book_id, page_num, image_model, prompt, referen
         pages_dir.mkdir(parents=True, exist_ok=True)
         local_path = pages_dir / f"page-{page_num:03d}.jpg"
         _download(image_url, local_path)
+        # Strip letterbox bands the model sometimes paints and can't be talked out of (including by
+        # an edit-mode request to "remove the white area"), so the saved page — and its History
+        # thumbnail — is already clean, not just the PDF.
+        page_image_tools.normalize_file(local_path, _PAGE_ASPECT)
 
         _push(job_id, {"step": "Uploading image", "pct": 85})
         r2_key = f"books/{book_id}/pages/page-{page_num:03d}.jpg"

@@ -4,6 +4,8 @@ from reportlab.pdfbase.pdfmetrics import stringWidth
 from reportlab.pdfgen import canvas
 from PIL import Image
 
+import page_image
+
 TRIM_WIDTH_IN = 8.25
 TRIM_HEIGHT_IN = 11.0
 
@@ -55,6 +57,11 @@ def _cover_fit(image_path):
     target_h = round(PAGE_HEIGHT / 72 * RENDER_DPI)
 
     img = Image.open(image_path).convert("RGB")
+    # Strip paper-white letterbox bands and rebuild the missing margin from the scene's own edge
+    # (see page_image.py) *before* the overscan crop — otherwise a band thicker than the overscan's
+    # ~6.5% margin survives, which is what happened on a page generated with ~12% blank top and
+    # bottom.
+    img = page_image.fit_to_aspect(img, target_w / target_h)
     scale = max(target_w / img.width, target_h / img.height) * PAGE_IMAGE_OVERSCAN
     new_w, new_h = round(img.width * scale), round(img.height * scale)
     img = img.resize((new_w, new_h), Image.LANCZOS)
