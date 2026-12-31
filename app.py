@@ -19,6 +19,7 @@ from flask import Flask, Response, jsonify, redirect, render_template, request, 
 from flask_cors import CORS
 from PIL import Image, ImageDraw, ImageFont
 
+import auth
 import claude_client
 import cover_builder
 import db
@@ -32,6 +33,7 @@ from config import BOOKS_DIR, PORT, UPLOADS_DIR
 
 app = Flask(__name__)
 CORS(app)
+auth.init_app(app)
 
 db.init_db()
 

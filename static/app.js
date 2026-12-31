@@ -1,3 +1,11 @@
+// A session that has expired answers 401: go to the login page instead of showing a broken screen.
+const plainFetch = window.fetch.bind(window);
+window.fetch = async (...args) => {
+  const res = await plainFetch(...args);
+  if (res.status === 401) window.location.href = "/login";
+  return res;
+};
+
 const form = document.getElementById("book-form");
 const submitBtn = document.getElementById("submit-btn");
 const progressPanel = document.getElementById("progress-panel");

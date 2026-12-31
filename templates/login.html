@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Log in · Children's Book Generator</title>
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <main style="max-width:380px;margin:12vh auto;padding:0 20px">
+    <form method="post">
+      <h1>Children's Book Generator</h1>
+      <div class="field">
+        <label for="password">Password</label>
+        <input type="password" id="password" name="password" autofocus required autocomplete="current-password" />
+      </div>
+      {% if error %}<p role="alert">{{ error }}</p>{% endif %}
+      <button type="submit">Log in</button>
+    </form>
+  </main>
+</body>
+</html>

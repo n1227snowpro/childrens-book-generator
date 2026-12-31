@@ -19,4 +19,5 @@ ENV DATA_DIR=/app/data
 
 EXPOSE 9005
 
-CMD ["gunicorn", "--worker-class", "gthread", "--workers", "2", "--threads", "8", "--timeout", "600", "--bind", "0.0.0.0:9005", "app:app"]
+# One worker is required: job progress queues live in this process's memory.
+CMD ["gunicorn", "--worker-class", "gthread", "--workers", "1", "--threads", "32", "--timeout", "600", "--bind", "0.0.0.0:9005", "app:app"]
